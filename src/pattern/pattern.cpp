@@ -31,7 +31,7 @@ static bool isPixelOn(int x, int y, int width, int height, uint32_t frameNumber)
 void drawTestPattern(uint8_t *screen, int width, int height, uint32_t frameNumber) {
   for (int y = 0; y < height; y++) {
     for (int x = 0; x < width; x++) {
-      *screen++ = isPixelOn(x, y, width, height, frameNumber) ? 1 : 0;
+      *screen++ = isPixelOn(x, y, width, height, frameNumber) ? 255 : 0;
     }
   }
 }

@@ -17,6 +17,8 @@ jobs:
           path: ~/.arduino15/staging
           key: arduino-${{ runner.os }}-${{ hashFiles('Makefile', 'arduino-cli.yaml') }}
       - run: |
+          make test
+      - run: |
           make install
       - run: |
           make all

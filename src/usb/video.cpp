@@ -14,9 +14,9 @@ static const uint8_t TERMINAL_OUTPUT = 2;
 static const uint8_t BITS_PER_PIXEL = 16;
 static const uint32_t FRAME_SIZE = VIDEO_WIDTH * VIDEO_HEIGHT * BITS_PER_PIXEL / 8;
 
-// Luma of a pixel that is off and on (limited range), and the chroma of gray
+// Luma of a pixel that is off and of the maximum brightness (limited range), and the chroma of gray
 static const uint8_t LUMA_OFF = 16;
-static const uint8_t LUMA_ON = 235;
+static const uint8_t LUMA_MAX = 235;
 static const uint8_t CHROMA_GRAY = 128;
 
 // Frame intervals of UVC are in units of 100 ns
@@ -104,7 +104,7 @@ void sendVideoFrame(uint8_t const *screen) {
   lastFrameUs = nowUs - lastFrameUs < 2 * frameIntervalUs ? lastFrameUs + frameIntervalUs : nowUs;
 
   for (uint32_t i = 0; i < FRAME_SIZE; i += 2) {
-    frameBuffer[i] = *screen++ ? LUMA_ON : LUMA_OFF;
+    frameBuffer[i] = LUMA_OFF + (LUMA_MAX - LUMA_OFF) * *screen++ / 255;
     frameBuffer[i + 1] = CHROMA_GRAY;
   }
 

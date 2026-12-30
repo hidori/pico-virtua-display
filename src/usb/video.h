@@ -15,5 +15,5 @@ void setupVideo();
 // Whether the host is receiving the video and it is time to send the next frame
 bool isVideoFrameDue();
 
-// Send the screen (VIDEO_WIDTH x VIDEO_HEIGHT, one byte per pixel, 0: off, 1: on). Call it only when a frame is due
+// Send the screen (VIDEO_WIDTH x VIDEO_HEIGHT, brightness of each pixel, 0: off, 255: maximum). Call it only when a frame is due
 void sendVideoFrame(uint8_t const *screen);
