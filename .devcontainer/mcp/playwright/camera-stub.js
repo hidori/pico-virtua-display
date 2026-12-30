@@ -4,7 +4,8 @@
 //
 // Add ?stub=<case> to the URL of the page to check another case:
 //   unnamed: the camera has another name    none: there is no camera
-//   denied: the use of the camera is denied  unplug: the camera is unplugged 2 seconds after it is opened
+//   denied: the use of the camera is denied  late: the camera is found 5 seconds after the page is loaded
+//   unplug: the camera is unplugged 2 seconds after it is first opened, and found again 6 seconds later
 
 (() => {
   // Like real browsers, the cameras are available only in a secure context
@@ -16,13 +17,24 @@
   const HEIGHT = 64;
   const FRAME_RATE = 30;
   const UNPLUG_MS = 2000;
+  const REPLUG_MS = 6000;
+  const LATE_MS = 5000;
   const DEVICE_ID = "stub";
 
   const stubCase = new URLSearchParams(location.search).get("stub");
-  const label = stubCase === "unnamed" ? "Stub Camera" : "Pico Virtua Display (2e8a:0003)";
+  const label = stubCase === "unnamed" ? "Stub Camera" : "Pico Virtua Display (239a:cafe)";
 
   // Whether the use of the camera has been allowed (the name is hidden until then)
   let allowed = false;
+
+  // Whether the browser finds the camera
+  let present = stubCase !== "none" && stubCase !== "late";
+  if (stubCase === "late") {
+    setTimeout(() => {
+      present = true;
+    }, LATE_MS);
+  }
+  let unplugged = false;
 
   function isPixelOn(x, y, frameNumber) {
     if (x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1) {
@@ -38,7 +50,7 @@
     return x >= WIDTH / 2 && x < WIDTH - 2 && y >= 2 && (x + y) % 2 === 0;
   }
 
-  function openStream() {
+  function openStream(isChosen) {
     const canvas = document.createElement("canvas");
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
@@ -67,17 +79,23 @@
       draw();
     }, 1000 / FRAME_RATE);
 
-    if (stubCase === "unplug") {
+    // The page may first open any camera only to ask for the permission
+    if (stubCase === "unplug" && isChosen && !unplugged) {
+      unplugged = true;
       setTimeout(() => {
+        present = false;
         track.stop();
         track.dispatchEvent(new Event("ended"));
+        setTimeout(() => {
+          present = true;
+        }, REPLUG_MS);
       }, UNPLUG_MS);
     }
     return stream;
   }
 
   navigator.mediaDevices.enumerateDevices = async () => {
-    if (stubCase === "none") {
+    if (!present) {
       return [];
     }
     return [{ kind: "videoinput", deviceId: allowed ? DEVICE_ID : "", groupId: "", label: allowed ? label : "" }];
@@ -88,10 +106,10 @@
       throw new DOMException("Permission denied", "NotAllowedError");
     }
     const deviceId = constraints.video?.deviceId?.exact;
-    if (stubCase === "none" || (deviceId !== undefined && deviceId !== DEVICE_ID)) {
+    if (!present || (deviceId !== undefined && deviceId !== DEVICE_ID)) {
       throw new DOMException("Requested device not found", "NotFoundError");
     }
     allowed = true;
-    return openStream();
+    return openStream(deviceId !== undefined);
   };
 })();

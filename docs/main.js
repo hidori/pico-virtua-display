@@ -16,6 +16,9 @@ const CAMERA_NAME = "Pico Virtua Display";
 
 const DIAGNOSTICS_INTERVAL_MS = 1000;
 
+// After the camera is plugged in, Chrome on Windows takes about 5 seconds to list it, so the page keeps looking for it
+const SEARCH_INTERVAL_MS = 1000;
+
 const screenContext = screenCanvas.getContext("2d");
 
 // The video is drawn on the canvas, which enlarges it without blurring the pixels
@@ -23,10 +26,13 @@ const video = document.createElement("video");
 video.muted = true;
 video.playsInline = true;
 
-// Video being shown (null while not connected), and the cameras found by the last connection
+// Video being shown (null while not connected), and the cameras found by the last search
 let stream = null;
 let cameras = [];
 let lastError = "";
+
+// Search for the camera (null while not searching). It is canceled by setting another value
+let search = null;
 
 // Frames drawn since the last measurement, and the measured rate (null before the first measurement)
 let frameCount = 0;
@@ -55,11 +61,12 @@ function updateDiagnostics() {
 
 function updateControls() {
   const connected = stream !== null;
-  statusText.textContent = connected ? "接続中" : "未接続";
+  const searching = search !== null;
+  statusText.textContent = connected ? "接続中" : searching ? "カメラを探しています" : "未接続";
   statusText.classList.toggle("connected", connected);
   deviceText.textContent = connected ? stream.getVideoTracks()[0].label : "";
-  connectButton.disabled = connected;
-  disconnectButton.disabled = !connected;
+  connectButton.disabled = connected || searching;
+  disconnectButton.disabled = !connected && !searching;
   screenCanvas.hidden = !connected;
   updateDiagnostics();
 }
@@ -113,70 +120,118 @@ async function findCameras() {
   }
 }
 
-async function openCamera(deviceId) {
-  closeStream();
+// Open the camera for the search, unless the search is canceled while the browser is opening it
+async function openCamera(deviceId, currentSearch) {
   const opened = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: deviceId } } });
-  opened.getVideoTracks()[0].addEventListener("ended", () => {
+  if (search !== currentSearch) {
+    opened.getTracks().forEach((track) => track.stop());
+    return;
+  }
+  const track = opened.getVideoTracks()[0];
+  track.addEventListener("ended", () => {
     if (stream !== opened) {
       return;
     }
     closeStream();
-    updateControls();
-    showMessage("カメラが切断されました。", true);
+    const text = "カメラが切断されました。つなぎ直すと、自動で映ります。";
+    showMessage(text, true);
+    startSearch((camera) => camera.label === track.label, text);
   });
   stream = opened;
+  search = null;
   frameCount = 0;
   measuredAtMs = performance.now();
   video.srcObject = opened;
   drawFrames(opened);
-  await video.play();
+  lastError = "";
+  video.play().catch((error) => {
+    // Playing is interrupted when the stream is closed right after it is opened
+    if (stream === opened) {
+      lastError = `${error.name}: ${error.message}`;
+    }
+  });
+  cameraChoice.hidden = true;
   showMessage("");
 }
 
+// Let the user choose a camera, keeping the choice being made while the cameras are the same
 function showCameraChoice() {
-  cameraSelect.replaceChildren(
-    new Option("選択してください", ""),
-    ...cameras.map((camera) => new Option(camera.label, camera.deviceId)),
-  );
+  const shownIds = [...cameraSelect.options].slice(1).map((option) => option.value);
+  if (cameraChoice.hidden || shownIds.join() !== cameras.map((camera) => camera.deviceId).join()) {
+    cameraSelect.replaceChildren(
+      new Option("選択してください", ""),
+      ...cameras.map((camera) => new Option(camera.label, camera.deviceId)),
+    );
+  }
   cameraChoice.hidden = false;
 }
 
-// Run an operation of a button, showing its error
-async function run(operation) {
-  connectButton.disabled = true;
-  lastError = "";
+// Look for the camera once. Returns whether to look for it again
+async function lookForCamera(currentSearch) {
   try {
-    await operation();
+    await findCameras();
+    if (search !== currentSearch) {
+      return false;
+    }
+    const camera = cameras.find(currentSearch.isTarget);
+    if (camera) {
+      await openCamera(camera.deviceId, currentSearch);
+    } else if (cameras.length > 0 && currentSearch.offersChoice) {
+      showCameraChoice();
+      showMessage(`「${CAMERA_NAME}」という名前のカメラが見つかりません。見つかると、自動で映ります。ほかのカメラを使うときは、選んでください。`, true);
+    } else {
+      cameraChoice.hidden = true;
+      showMessage(currentSearch.notFoundText, true);
+    }
   } catch (error) {
-    closeStream();
+    if (search !== currentSearch) {
+      return false;
+    }
     lastError = `${error.name}: ${error.message}`;
-    showMessage(`カメラを開けませんでした（${lastError}）。`, true);
+    if (error.name === "NotAllowedError") {
+      search = null;
+      showMessage(`カメラの使用が許可されていません（${lastError}）。`, true);
+    } else {
+      // The camera may be starting up, or another application may be using it
+      showMessage(`カメラを開けませんでした（${lastError}）。開けるまで試し直します。`, true);
+    }
+  }
+  return search === currentSearch;
+}
+
+// Look for the camera until it is opened or the search is canceled, offering the other cameras if asked to
+async function startSearch(isTarget, notFoundText, offersChoice = false) {
+  const currentSearch = { isTarget, notFoundText, offersChoice };
+  search = currentSearch;
+  lastError = "";
+  updateControls();
+  while (await lookForCamera(currentSearch)) {
+    updateControls();
+    await new Promise((resolve) => setTimeout(resolve, SEARCH_INTERVAL_MS));
+    if (search !== currentSearch) {
+      return;
+    }
   }
   updateControls();
 }
 
-connectButton.addEventListener("click", () => run(async () => {
-  cameraChoice.hidden = true;
-  await findCameras();
-  const camera = cameras.find((found) => found.label.includes(CAMERA_NAME));
-  if (camera) {
-    await openCamera(camera.deviceId);
-  } else if (cameras.length > 0) {
-    showCameraChoice();
-    showMessage(`「${CAMERA_NAME}」という名前のカメラが見つかりません。使うカメラを選んでください。`, true);
-  } else {
-    showMessage("カメラが見つかりません。USB の接続を確かめてください。", true);
-  }
-}));
+connectButton.addEventListener("click", () => startSearch(
+  (camera) => camera.label.includes(CAMERA_NAME),
+  "カメラが見つかりません。USB の接続を確かめてください。見つかると、自動で映ります。",
+  true,
+));
 
 cameraSelect.addEventListener("change", () => {
-  if (cameraSelect.value !== "") {
-    run(() => openCamera(cameraSelect.value));
+  const deviceId = cameraSelect.value;
+  if (deviceId !== "") {
+    startSearch((camera) => camera.deviceId === deviceId, "選んだカメラが見つかりません。見つかると、自動で映ります。");
   }
 });
 
 disconnectButton.addEventListener("click", () => {
+  search = null;
   closeStream();
+  cameraChoice.hidden = true;
   showMessage("");
   updateControls();
 });
