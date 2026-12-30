@@ -46,12 +46,12 @@ struct Tester {
   }
 
   int pixel(int x, int y) {
-    display.draw(screen);
+    display.draw(screen, SSD1306_PANELS[0]);
     return screen[y * SSD1306_WIDTH + x];
   }
 
   int countLit() {
-    display.draw(screen);
+    display.draw(screen, SSD1306_PANELS[0]);
     int count = 0;
     for (uint8_t brightness : screen) {
       count += brightness > 0;
@@ -258,6 +258,29 @@ static void testVerticalScroll() {
   CHECK_EQUAL(255, t.pixel(9, 55));
 }
 
+// The corners of each panel, with the settings that drivers send for it
+static void testPanels() {
+  for (Ssd1306Panel const &panel : SSD1306_PANELS) {
+    Tester t;
+    t.turnOn();
+    t.send(COMMANDS, {0xA8, panel.height - 1, 0x21, panel.firstColumn, panel.firstColumn + panel.width - 1, 0x22, 0,
+                      panel.height / 8 - 1});
+    for (int i = 0; i < panel.width * panel.height / 8; i++) {
+      bool isTop = i < panel.width;
+      bool isBottom = i >= panel.width * (panel.height / 8 - 1);
+      bool isEdge = i % panel.width == 0 || i % panel.width == panel.width - 1;
+      t.send(DATA, {isEdge ? 0xFF : (isTop ? 0x01 : 0) | (isBottom ? 0x80 : 0)});
+    }
+    t.display.draw(t.screen, panel);
+    for (int i = 0; i < panel.width * panel.height; i++) {
+      int x = i % panel.width;
+      int y = i / panel.width;
+      bool isBorder = x == 0 || x == panel.width - 1 || y == 0 || y == panel.height - 1;
+      CHECK_EQUAL(isBorder ? 255 : 0, t.screen[i]);
+    }
+  }
+}
+
 int main() {
   const struct {
     const char *name;
@@ -274,6 +297,7 @@ int main() {
       {"row mapping", testRowMapping},
       {"horizontal scroll", testScroll},
       {"vertical scroll", testVerticalScroll},
+      {"panels", testPanels},
   };
   for (const auto &test : tests) {
     int failuresBefore = failures;

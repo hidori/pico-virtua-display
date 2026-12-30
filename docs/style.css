@@ -330,14 +330,31 @@ button:focus-visible {
   image-rendering: pixelated;
 }
 
-/* Choice of the camera */
+.screen:fullscreen {
+  height: 100%;
+  margin: 0;
+  border: none;
+  object-fit: contain;
+}
 
-.camera-choice {
-  display: flex;
-  flex-wrap: wrap;
+/* Choices */
+
+.field {
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1rem;
+}
+
+.actions .field:not(:last-child) {
+  margin-right: 1rem;
+}
+
+.camera-choice {
+  margin: 1rem 0 0;
+}
+
+select:disabled {
+  opacity: 0.45;
 }
 
 select {

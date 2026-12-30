@@ -40,6 +40,10 @@ static void onInterrupt() {
   }
 }
 
+void setI2cTargetAddress(uint8_t address) {
+  i2c_set_slave_mode(I2C, true, address);
+}
+
 void setupI2cTarget(uint8_t address) {
   gpio_set_function(PIN_WIRE0_SDA, GPIO_FUNC_I2C);
   gpio_set_function(PIN_WIRE0_SCL, GPIO_FUNC_I2C);
@@ -47,7 +51,7 @@ void setupI2cTarget(uint8_t address) {
   gpio_pull_up(PIN_WIRE0_SCL);
 
   i2c_init(I2C, SPEED_HZ);
-  i2c_set_slave_mode(I2C, true, address);
+  setI2cTargetAddress(address);
 
   i2c_hw_t *hw = i2c_get_hw(I2C);
   hw->rx_tl = 0;

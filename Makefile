@@ -39,11 +39,10 @@ endef
 
 # Tests run on the PC
 TEST_CXX ?= g++
-TEST_CXXFLAGS = -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined
-TEST_SOURCES = test/ssd1306_test.cpp src/ssd1306/ssd1306.cpp
-TEST_BINARY = build/test/ssd1306_test
+TEST_CXXFLAGS = -std=c++17 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined
+TESTS = jpeg ssd1306
 
-.PHONY: all install tools/install core/install lib/install $(addprefix build/,$(BOARDS)) $(addprefix upload/,$(BOARDS)) $(addprefix sender/build/,$(BOARDS)) $(addprefix sender/upload/,$(BOARDS)) test compose/up compose/down clean
+.PHONY: all install tools/install core/install lib/install $(addprefix build/,$(BOARDS)) $(addprefix upload/,$(BOARDS)) $(addprefix sender/build/,$(BOARDS)) $(addprefix sender/upload/,$(BOARDS)) test $(addprefix test/,$(TESTS)) compose/up compose/down clean
 
 # Default target
 all: $(addprefix build/,$(BOARDS)) $(addprefix sender/build/,$(BOARDS))
@@ -90,11 +89,13 @@ $(addprefix sender/build/,$(BOARDS)): sender/build/%:
 $(addprefix sender/upload/,$(BOARDS)): sender/upload/%:
 	$(call upload_arduino,$(FQBN_$*),$(BOARD_OPTIONS),$(SENDER_BUILD_DIR))
 
-# Run the tests on the PC
-test:
-	mkdir -p $(dir $(TEST_BINARY))
-	$(TEST_CXX) $(TEST_CXXFLAGS) -o $(TEST_BINARY) $(TEST_SOURCES)
-	./$(TEST_BINARY)
+# Run the tests on the PC (test/<name>_test.cpp tests src/<name>/<name>.cpp)
+test: $(addprefix test/,$(TESTS))
+
+$(addprefix test/,$(TESTS)): test/%:
+	mkdir -p build/test
+	$(TEST_CXX) $(TEST_CXXFLAGS) -o build/test/$*_test test/$*_test.cpp src/$*/$*.cpp
+	./build/test/$*_test
 
 # Start the containers serving the web page (http://localhost:8080/) and the Playwright MCP server
 compose/up:

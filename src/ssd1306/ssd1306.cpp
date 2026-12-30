@@ -313,14 +313,14 @@ int Ssd1306::memoryRow(int com) const {
   return (row + startLine) % SSD1306_HEIGHT;
 }
 
-void Ssd1306::draw(uint8_t *screen) const {
+void Ssd1306::draw(uint8_t *screen, Ssd1306Panel const &panel) const {
   // The panel is mounted so that the picture is upright with the segments remapped and the COMs reversed
-  for (int y = 0; y < SSD1306_HEIGHT; y++) {
-    int row = isOn ? memoryRow(SSD1306_HEIGHT - 1 - y) : -1;
-    for (int x = 0; x < SSD1306_WIDTH; x++) {
+  for (int y = 0; y < panel.height; y++) {
+    int row = isOn ? memoryRow(panel.height - 1 - y) : -1;
+    for (int x = 0; x < panel.width; x++) {
       bool isLit = false;
       if (row >= 0) {
-        bool bit = memory[row / 8][SSD1306_WIDTH - 1 - x] >> (row % 8) & 1;
+        bool bit = memory[row / 8][SSD1306_WIDTH - 1 - panel.firstColumn - x] >> (row % 8) & 1;
         isLit = isEntirelyOn || bit != isInverted;
       }
       *screen++ = isLit ? contrast : 0;

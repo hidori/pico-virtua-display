@@ -5,6 +5,7 @@ services:
       - "127.0.0.1:8080:80"
     volumes:
       - ./docs:/usr/share/nginx/html:ro
+      - ./.devcontainer/web/default.conf:/etc/nginx/conf.d/default.conf:ro
 
   # Gateway to the MCP servers on the isolated networks (published only on 127.0.0.1)
   mcp-gateway:
@@ -17,14 +18,14 @@ services:
     volumes:
       - ./.devcontainer/mcp/gateway/default.conf:/etc/nginx/conf.d/default.conf:ro
 
-  # Playwright MCP server, with a stub of the camera
+  # Playwright MCP server, with a stub of the device
   mcp-playwright:
     image: mcr.microsoft.com/playwright/mcp:v0.0.88
     networks:
       - mcp-playwright
     init: true
     volumes:
-      - ./.devcontainer/mcp/playwright/camera-stub.js:/opt/camera-stub.js:ro
+      - ./.devcontainer/mcp/playwright/device-stub.js:/opt/device-stub.js:ro
     entrypoint: ["node", "/app/cli.js"]
     command:
       - --headless
@@ -37,7 +38,7 @@ services:
       - 0.0.0.0
       - --isolated
       - --init-script
-      - /opt/camera-stub.js
+      - /opt/device-stub.js
 
   # Serves docs/ on localhost in the network of mcp-playwright (the camera needs a secure context)
   mcp-playwright-docs:
@@ -45,6 +46,7 @@ services:
     network_mode: "service:mcp-playwright"
     volumes:
       - ./docs:/usr/share/nginx/html:ro
+      - ./.devcontainer/web/default.conf:/etc/nginx/conf.d/default.conf:ro
 
 networks:
   # The MCP server cannot communicate with the outside (only with mcp-gateway)

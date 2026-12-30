@@ -4,9 +4,21 @@
 
 #include <stdint.h>
 
-// Size of the memory of the controller, and of the panel
+// Size of the memory of the controller, and of the largest panel
 const int SSD1306_WIDTH = 128;
 const int SSD1306_HEIGHT = 64;
+
+// A panel uses only a part of the outputs of the controller
+struct Ssd1306Panel {
+  uint8_t width;
+  uint8_t height;
+  uint8_t firstColumn;  // column address of the left edge, when the segments are remapped
+};
+
+// Panels of the usual modules. The order is that of the setting (see SPEC.md)
+const Ssd1306Panel SSD1306_PANELS[] = {
+  {128, 64, 0}, {128, 32, 0}, {96, 16, 0}, {72, 40, 28}, {64, 48, 32}, {64, 32, 32}};
+const int SSD1306_PANEL_COUNT = sizeof(SSD1306_PANELS) / sizeof(*SSD1306_PANELS);
 
 class Ssd1306 {
 public:
@@ -24,8 +36,8 @@ public:
   // Let the time pass, to scroll
   void advance(uint32_t elapsedUs);
 
-  // Draw what the panel shows (SSD1306_WIDTH x SSD1306_HEIGHT, brightness of each pixel, 0: off, 255: maximum)
-  void draw(uint8_t *screen) const;
+  // Draw what the panel shows (its width x its height, brightness of each pixel, 0: off, 255: maximum)
+  void draw(uint8_t *screen, Ssd1306Panel const &panel) const;
 
 private:
   static const int PAGES = SSD1306_HEIGHT / 8;

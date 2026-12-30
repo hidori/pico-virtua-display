@@ -26,13 +26,27 @@
       <div class="actions">
         <button id="connect" class="primary" type="button">接続</button>
         <button id="disconnect" type="button" disabled>切断</button>
+        <button id="fullscreen" type="button" disabled>全画面表示</button>
+        <label class="field">映像サイズ <select id="video-size"></select></label>
       </div>
       <p id="camera-choice" class="camera-choice" hidden>
-        <label for="camera">カメラ</label>
-        <select id="camera"></select>
+        <label class="field">カメラ <select id="camera"></select></label>
       </p>
       <p id="message" class="message"></p>
       <canvas id="screen" class="screen" width="128" height="64" hidden></canvas>
+    </details>
+
+    <details class="card" open>
+      <summary><h2>設定</h2></summary>
+      <div class="actions">
+        <label class="field">表示サイズ <select id="panel" disabled></select></label>
+        <label class="field">I2C アドレス <select id="i2c-address" disabled></select></label>
+      </div>
+      <div class="card-footer">
+        <p id="settings-message" class="message"></p>
+        <button id="choose" type="button" hidden>ボードを選択</button>
+        <button id="save" type="button" disabled hidden>保存</button>
+      </div>
     </details>
 
     <details class="card" open>
