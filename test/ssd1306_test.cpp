@@ -72,6 +72,19 @@ static void testReset() {
   CHECK_EQUAL(0x7F, t.pixel(0, 0));
 }
 
+static void testResume() {
+  Tester t;
+  t.turnOn();
+  t.send(DATA, {0x01});
+  // The break comes before the parameter of the contrast. The next byte is a command again
+  t.send(COMMANDS, {0x81});
+  t.display.resume();
+  t.send(COMMANDS, {0xA7});
+  CHECK_EQUAL(0x00, t.display.status());
+  CHECK_EQUAL(0, t.pixel(0, 0));
+  CHECK_EQUAL(255, t.pixel(1, 0));
+}
+
 static void testOrientation() {
   Tester t;
   t.turnOn();
@@ -287,6 +300,7 @@ int main() {
     void (*run)();
   } tests[] = {
       {"reset", testReset},
+      {"resume", testResume},
       {"orientation", testOrientation},
       {"control bytes", testControlBytes},
       {"horizontal addressing mode", testHorizontalMode},

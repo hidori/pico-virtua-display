@@ -25,6 +25,9 @@ public:
   // Receive a byte sent over I2C. isFirst: whether it is the first byte after the address
   void receive(uint8_t byte, bool isFirst);
 
+  // Go on with the same settings and screen, after a break in what is received
+  void resume();
+
   // Whether anything has been received
   bool hasReceived() const {
     return received;

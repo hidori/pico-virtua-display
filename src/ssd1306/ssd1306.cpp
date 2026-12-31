@@ -88,6 +88,13 @@ uint8_t Ssd1306::status() const {
   return isOn ? 0 : STATUS_DISPLAY_OFF;
 }
 
+void Ssd1306::resume() {
+  // Forget the transfer and the command that were being received
+  expectsControl = true;
+  parameterCount = 0;
+  expectedParameters = 0;
+}
+
 void Ssd1306::receive(uint8_t byte, bool isFirst) {
   received = true;
   if (isFirst) {
