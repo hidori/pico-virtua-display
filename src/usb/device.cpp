@@ -49,7 +49,7 @@ void setupUsb(int screenWidth, int screenHeight) {
 
   setupVideo(DEVICE_NAME, screenWidth, screenHeight);
 
-  settings.enableOutEndpoint(true);
+  // No OUT endpoint: the host then sends the requests by SET_REPORT, and onReport() gets them with their report ID
   settings.setReportDescriptor(SETTINGS_DESCRIPTOR, sizeof(SETTINGS_DESCRIPTOR));
   settings.setStringDescriptor(DEVICE_NAME);
   settings.setReportCallback(nullptr, onReport);
