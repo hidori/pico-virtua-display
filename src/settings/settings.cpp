@@ -21,7 +21,7 @@ static const uint8_t I2C_ADDRESSES[] = {0x3C, 0x3D};
 static Settings settings = {0, I2C_ADDRESSES[0]};
 
 // The settings follow this mark in the flash memory
-static const uint32_t SAVED_MARK = 0x31445650;  // "PVD1"
+static const uint32_t SAVED_MARK = 0x31445550;  // "PUD1"
 static const int MARK_POSITION = 0;
 static const int SETTINGS_POSITION = sizeof(SAVED_MARK);
 static const int SAVED_SIZE = 256;

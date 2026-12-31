@@ -36,7 +36,7 @@
   const BUSY = 3;
 
   const stubCase = new URLSearchParams(location.search).get("stub");
-  const label = stubCase === "unnamed" ? "Stub Camera" : "Pico Virtua Display (239a:cafe)";
+  const label = stubCase === "unnamed" ? "Stub Camera" : "Pico UVC Display (239a:cafe)";
   const settings = { panel: 0, i2cAddress: 0x3c };
 
   // Whether the use of the camera and of the HID has been allowed (the name of the camera is hidden until then)
@@ -55,7 +55,7 @@
   class StubHidDevice extends EventTarget {
     vendorId = 0x239a;
     productId = 0xcafe;
-    productName = "Pico Virtua Display";
+    productName = "Pico UVC Display";
     collections = [{ usagePage: 0xff00, usage: 0x01 }];
     opened = false;
 

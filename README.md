@@ -1,4 +1,4 @@
-# Virtua Display powered by Raspberry Pi Pico
+# UVC Display via Raspberry Pi Pico
 
 Raspberry Pi Pico を、電子工作でよく使われるディスプレイ（SSD1306 の OLED など）の代わりとして動かし、その画面を USB カメラ（UVC）の映像として PC に送る仮想ディスプレイです。
 
@@ -26,10 +26,10 @@ Raspberry Pi Pico を、電子工作でよく使われるディスプレイ（SS
 1. ディスプレイの代わりに、ファームウェアを書き込んだボードを I2C でつなぐ（「配線」を参照。つながなくても、テスト映像は確認できる）
 2. ボードを USB で PC につなぐ
 3. Web ページを開き（開き方は「Web ページの動作確認」を参照）、「接続」を押す
-4. 「Pico Virtua Display」を選んで許可し（最初の 1 回だけ。設定と、つなぎ直したときの復帰に使う）、カメラの使用も許可すると、画面が表示される
+4. 「Pico UVC Display」を選んで許可し（最初の 1 回だけ。設定と、つなぎ直したときの復帰に使う）、カメラの使用も許可すると、画面が表示される
 5. 「設定」で、表示サイズ（128x64、128x32、96x16、72x40、64x48、64x32）と I2C アドレス（0x3C、0x3D）を、送る側に合わせて保存する（既定は 128x64 と 0x3C。電源を切っても残る）
 
-Windows の「カメラ」など、USB カメラを使えるアプリでも「Pico Virtua Display」という名前のカメラとして使えます。映像サイズは、表示サイズの 2 倍、4 倍、8 倍と、VGA、SVGA、XGA、HD、フル HD から、アプリの側で選びます。
+Windows の「カメラ」など、USB カメラを使えるアプリでも「Pico UVC Display」という名前のカメラとして使えます。映像サイズは、表示サイズの 2 倍、4 倍、8 倍と、VGA、SVGA、XGA、HD、フル HD から、アプリの側で選びます。
 
 ### 配線
 
@@ -46,7 +46,7 @@ Windows の「カメラ」など、USB カメラを使えるアプリでも「Pi
 
 ## 開発環境
 
-スケッチのフォルダ名と .ino の名前は同じである必要があるので、クローン先のフォルダ名は `pico-virtua-display` のままにしてください。
+スケッチのフォルダ名と .ino の名前は同じである必要があるので、クローン先のフォルダ名は `pico-uvc-display` のままにしてください。
 
 必要なツール（arduino-cli、make、gh）は [mise](https://mise.jdx.dev/) で入れます（mise 2026.1.4 以降）。コアは、リポジトリ内の設定（`arduino-cli.yaml`）に従って入ります。
 
@@ -107,7 +107,7 @@ make compose/down  # 配信をやめる
 ├── docs/                    # Web ページ
 ├── examples/                # 画面を送るスケッチ
 ├── mise.toml                # mise の設定
-├── pico-virtua-display.ino  # スケッチ本体
+├── pico-uvc-display.ino     # スケッチ本体
 ├── renovate.json            # Renovate の設定
 ├── src/                     # スケッチの各部（i2c: I2C の受信、jpeg: 映像の圧縮、pattern: テスト映像、settings: 設定、ssd1306: SSD1306、usb: USB）
 ├── test/                    # PC 上のテスト

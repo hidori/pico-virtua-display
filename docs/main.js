@@ -23,7 +23,10 @@ const settingsMessageText = document.getElementById("settings-message");
 const diagnosticsText = document.getElementById("diagnostics");
 
 // Name of the camera of the firmware (see SPEC.md). The browser may add the VID and the PID to it
-const CAMERA_NAME = "Pico Virtua Display";
+const CAMERA_NAME = "Pico UVC Display";
+
+// The VID and the PID in the label. They find the camera even if the OS still shows the name of an older firmware
+const CAMERA_ID = "(239a:cafe)";
 
 const DIAGNOSTICS_INTERVAL_MS = 1000;
 
@@ -108,7 +111,7 @@ function formatAddress(address) {
 }
 
 function isDeviceCamera(camera) {
-  return camera.label.includes(CAMERA_NAME);
+  return camera.label.includes(CAMERA_NAME) || camera.label.includes(CAMERA_ID);
 }
 
 function updateDiagnostics() {

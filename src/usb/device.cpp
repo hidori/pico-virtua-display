@@ -7,7 +7,7 @@
 #include "video.h"
 
 // Name of the device on the host. The web page finds the camera by this name (see SPEC.md)
-static const char *const DEVICE_NAME = "Pico Virtua Display";
+static const char *const DEVICE_NAME = "Pico UVC Display";
 
 // Settings HID: a vendor-defined collection, with the report ID of the requests and the responses (see SPEC.md)
 static const uint8_t SETTINGS_REPORT_ID = 2;
