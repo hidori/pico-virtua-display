@@ -35,6 +35,13 @@ static int nextScreenHeight;
 
 // Runs in the USB interrupt, so only keep the request here. The page waits for the response before the next request
 static void onReport(uint8_t reportId, hid_report_type_t type, uint8_t const *buffer, uint16_t size) {
+  // The host sends a request either by SET_REPORT, or to the OUT endpoint. TinyUSB leaves the report ID of the latter in the
+  // buffer, and passes 0 as the ID
+  if (reportId == 0 && size > 0) {
+    reportId = buffer[0];
+    buffer++;
+    size--;
+  }
   if (type != HID_REPORT_TYPE_OUTPUT || reportId != SETTINGS_REPORT_ID || hasRequest) {
     return;
   }
@@ -49,7 +56,7 @@ void setupUsb(int screenWidth, int screenHeight) {
 
   setupVideo(DEVICE_NAME, screenWidth, screenHeight);
 
-  // No OUT endpoint: the host then sends the requests by SET_REPORT, and onReport() gets them with their report ID
+  settings.enableOutEndpoint(true);
   settings.setReportDescriptor(SETTINGS_DESCRIPTOR, sizeof(SETTINGS_DESCRIPTOR));
   settings.setStringDescriptor(DEVICE_NAME);
   settings.setReportCallback(nullptr, onReport);
